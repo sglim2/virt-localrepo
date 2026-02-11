@@ -40,6 +40,15 @@ if [[ ! -f "${imagePathFull}" ]]; then
   echo "Creating image '${imageName}'..."
   cp -a --sparse=always "$cloudImageFile" "$imagePathFull"
 
+  if [[ "$osinfo" == "debian12" ]]; then
+    # debian images are a little more cloud-native than most, and expect cloud-init to define networking
+    # ..we don;t use that, so set debian interfaces to expect dhcp
+    echo "Configuring Debian network (DHCP on en* interfaces)..."
+    virt-customize -a "$imagePathFull" --run-command 'mkdir -p /etc/network/interfaces.d' --run-command "printf 'allow-hotplug en*\niface en* inet dhcp\n' > /etc/network/interfaces.d/virt-dhcp-all"
+      #--run-command "printf 'allow-hotplug enp1s0\nauto enp1s0\niface enp1s0 inet dhcp\n' > /etc/network/interfaces.d/virt-dhcp-enp1s0"
+  fi
+
+
   # Inject SSH key
   echo "Injecting SSH key and SELinux relabel..."
   virt-customize -a "$imagePathFull" --ssh-inject root:file:${diskImagePath}/virt-local-key.pub

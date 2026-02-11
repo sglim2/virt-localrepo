@@ -81,7 +81,7 @@ virt-install --name debian12-test --memory 8192 --noautoconsole --vcpus 6 --disk
 
 # Connecting via ssh
 
-An ssh key-pair is created during the first image build. The same public key is injected into all subsequent image. Use this key for a handy ssh connection to the images, e.g. add the following to your ssh config file (assuming your libvirt bridge is on the network 192.168.122.1/24):
+An ssh key-pair is created during the first image build. The same public key is injected into all subsequent images. Use this key for a handy ssh connection to the images, e.g. add the following to your ssh config file (assuming your libvirt bridge is on the network 192.168.122.1/24):
 
 ```bash
 cat >>~/.ssh/config  <<EOF
@@ -94,6 +94,10 @@ Host 192.168.122.*
     Identitiesonly yes
 
 EOF
+```
 
+The VM image ip addresses can be found with some virsh commands, e.g:
 
+```bash
+virsh domifaddr rocky9-test --source agent --full
 ```
