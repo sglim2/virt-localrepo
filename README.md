@@ -49,33 +49,23 @@ A common ssh key is created and injected into the created images.
 virt-builder --list
 ```
 
-## Rocky9 example
+## Rocky10 example
 
 ```bash
 # create a vm image
-virt-builder rocky9 --format qcow2 --root-password password:virtpassword --size=30G -o rocky9-test.qcow2
+virt-builder rocky10 --format qcow2 --root-password password:virtpassword --size=30G -o rocky10-test.qcow2
 # define a vm, using the new image..
-virt-install --name rocky9-test --memory 8192 --noautoconsole --vcpus 6 --disk  rocky9-test.qcow2 --import --os-variant rocky9 --network bridge=virbr0
-```
-
-## Rocky8 example
-
-```bash
-# create a vm image
-virt-builder rocky8 --format qcow2 --root-password password:virtpassword --size=30G -o rocky8-test.qcow2
-# define a vm, using the new image..
-virt-install --name rocky8-test --memory 8192 --noautoconsole --vcpus 6 --disk  rocky8-test.qcow2 --import --os-variant rocky8 --network bridge=virbr0
+virt-install --name rocky10-test --memory 8192 --noautoconsole --vcpus 6 --disk  rocky10-test.qcow2 --import --os-variant rocky10 --network bridge=virbr0
 ```
 
 
-
-## Debian12 example
+## Debian13 example
 
 ```bash
 # create a vm image
-virt-builder debian12 --format qcow2 --root-password password:virtpassword --size=30G -o debian12-test.qcow2
+virt-builder debian13 --format qcow2 --root-password password:virtpassword --size=30G -o debian13-test.qcow2
 # define a vm, using the new image..
-virt-install --name debian12-test --memory 8192 --noautoconsole --vcpus 6 --disk  debian12-test.qcow2 --import --os-variant debian12 --network bridge=virbr0
+virt-install --name debian13-test --memory 8192 --noautoconsole --vcpus 6 --disk  debian13-test.qcow2 --import --os-variant debian13 --network bridge=virbr0
 ```
 
 
@@ -99,5 +89,5 @@ EOF
 The VM image ip addresses can be found with some virsh commands, e.g:
 
 ```bash
-virsh domifaddr rocky9-test --source agent --full
+virsh domifaddr rocky10-test --source agent --full
 ```
