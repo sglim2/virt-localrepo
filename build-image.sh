@@ -3,9 +3,9 @@
 # Build a Linux VM image for a virt-builder local repo
 #
 # Example usage:
-#   osinfo='rocky9' cloudImageURL='https://download.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2' bash build-image.sh
+#   osinfo='rocky10' cloudImageURL='https://download.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2' bash build-image.sh
 
-set -euo pipefail
+set -e
 
 diskImagePath=${diskImagePath:='imgs'}
 osinfo=${osinfo:='none'}
@@ -40,14 +40,40 @@ if [[ ! -f "${imagePathFull}" ]]; then
   echo "Creating image '${imageName}'..."
   cp -a --sparse=always "$cloudImageFile" "$imagePathFull"
 
-  if [[ "$osinfo" == "debian12" ]]; then
-    # debian images are a little more cloud-native than most, and expect cloud-init to define networking
-    # ..we don;t use that, so set debian interfaces to expect dhcp
-    echo "Configuring Debian network (DHCP on en* interfaces)..."
-    virt-customize -a "$imagePathFull" --run-command 'mkdir -p /etc/network/interfaces.d' --run-command "printf 'allow-hotplug en*\niface en* inet dhcp\n' > /etc/network/interfaces.d/virt-dhcp-all"
-      #--run-command "printf 'allow-hotplug enp1s0\nauto enp1s0\niface enp1s0 inet dhcp\n' > /etc/network/interfaces.d/virt-dhcp-enp1s0"
-  fi
+  # ubuntu/debain
+  if [[ "$osinfo" =~ ^(debian|ubuntu) ]]; then
+    echo "Configuring Debian/Ubuntu image for bustacluster..."
 
+    virt-customize -a "$imagePathFull" \
+      --install qemu-guest-agent,openssh-server,python3,sudo \
+      --run-command 'systemctl enable ssh || systemctl enable ssh.service || true' \
+      --run-command 'systemctl enable qemu-guest-agent || true' \
+      --run-command 'mkdir -p /etc/systemd/network' \
+      --run-command "cat > /etc/systemd/network/10-bustacluster-dhcp.network <<'EOF'
+[Match]
+Name=en* eth*
+
+[Network]
+DHCP=yes
+
+[DHCPv4]
+UseDNS=yes
+EOF" \
+      --run-command 'systemctl enable systemd-networkd || true' \
+      --run-command 'systemctl enable systemd-resolved || true' \
+      --run-command 'ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf || true' \
+      --run-command 'mkdir -p /etc/cloud/cloud.cfg.d' \
+      --run-command "cat > /etc/cloud/cloud.cfg.d/99-bustacluster-disable-network-config.cfg <<'EOF'
+network:
+  config: disabled
+EOF" \
+      --run-command 'mkdir -p /etc/ssh/sshd_config.d' \
+      --run-command "cat > /etc/ssh/sshd_config.d/99-bustacluster-root-login.conf <<'EOF'
+PermitRootLogin prohibit-password
+PubkeyAuthentication yes
+PasswordAuthentication yes
+EOF"
+  fi
 
   # Inject SSH key
   echo "Injecting SSH key and SELinux relabel..."
